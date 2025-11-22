@@ -126,8 +126,14 @@ def run_colmap(
         f"--image_path {image_dir}",
         "--ImageReader.single_camera 1",
         f"--ImageReader.camera_model {camera_model.value}",
-        f"--SiftExtraction.use_gpu {int(gpu)}",
     ]
+    # Add GPU flag based on COLMAP version
+    if colmap_version >= Version("3.10"):
+        # COLMAP 3.10+ uses FeatureExtraction.use_gpu
+        feature_extractor_cmd.append(f"--FeatureExtraction.use_gpu {int(gpu)}")
+    else:
+        # Older COLMAP uses SiftExtraction.use_gpu
+        feature_extractor_cmd.append(f"--SiftExtraction.use_gpu {int(gpu)}")
     if camera_mask_path is not None:
         feature_extractor_cmd.append(f"--ImageReader.camera_mask_path {camera_mask_path}")
     feature_extractor_cmd = " ".join(feature_extractor_cmd)
@@ -140,8 +146,12 @@ def run_colmap(
     feature_matcher_cmd = [
         f"{colmap_cmd} {matching_method}_matcher",
         f"--database_path {colmap_dir / 'database.db'}",
-        f"--SiftMatching.use_gpu {int(gpu)}",
     ]
+    # Add GPU flag based on COLMAP version
+    if colmap_version >= Version("3.10"):
+        feature_matcher_cmd.append(f"--FeatureMatching.use_gpu {int(gpu)}")
+    else:
+        feature_matcher_cmd.append(f"--SiftMatching.use_gpu {int(gpu)}")
     if matching_method == "vocab_tree":
         vocab_tree_filename = get_vocab_tree()
         feature_matcher_cmd.append(f'--VocabTreeMatching.vocab_tree_path "{vocab_tree_filename}"')
